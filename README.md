@@ -2,7 +2,7 @@
 
 Three Claude Code plugins, built for my own daily work and published as a marketplace.
 
-- `atlas` maintains two kinds of version-controlled knowledge bundles: a map of a project's open design questions under `design/`, and as-built documentation under `docs/`.
+- `atlas` charts a project's open design decisions in whichever store the project names, and maintains as-built documentation under `docs/`.
 - `review` audits a settled codebase and the docs that describe it.
 - `forgejo` documents the `fj` CLI for agents working against Forgejo and Gitea remotes.
 
@@ -21,18 +21,16 @@ Add the marketplace, then install what you want:
 
 Each plugin stands alone. Installing one does not require the others.
 
-## atlas — design maps and as-built docs
-
-Both bundle kinds conform to the [Open Knowledge Format v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog) and live in the repo, so design intent and documentation are versioned alongside the code they describe.
+## atlas — design decisions and as-built docs
 
 Two skills, each invoked as a slash command:
 
-- `/atlas:wayfinder` tends the `design/` bundle in two motions it chooses itself from the bundle's state. Widening fans out over one region of a problem and maps its open questions as *waypoints*, with named fog for what is not yet sharp enough to phrase as a question; it records questions without answering them. Deepening resolves one waypoint at a time in conversation: a decision enters the record only with the reason it was made and a human verification stamp, and the agent cannot resolve a waypoint on its own. Research and prototype waypoints are handed to background agents, so they never block the session, and findings that landed are swept onto the maps before new work starts.
-- `/atlas:document` generates and maintains a `docs/` bundle derived from the code. Founding a bundle and updating one are the same invocation: the run reads each concept's recorded commit pin, asks git what changed since, rewrites the concepts that went stale, regenerates the indexes, and re-verifies every concept against source. Prose a human wrote is flagged when the code contradicts it, never rewritten.
+- `/atlas:wayfinder` charts work that is too big or too unclear for one spec-and-build cycle. An *effort* has an index and one *waypoint* per open decision, with named fog for what is not yet sharp enough to phrase as a question. Founding names the destination and charts the questions without answering any. Each later session settles one waypoint in conversation and records the decision as the operator ruled it, with their reason only when they gave one. Research waypoints go to a background agent, and an auditor re-reads the effort after each session for a decision whose stated reason a later one undercut. The skill does not know where an effort is kept: a *mapping document* says how one store performs each operation, and one `Wayfinder store:` line in the project's instructions names it. A mapping for Vikunja is bundled; `references/store-mapping.md` says how to write another.
+- `/atlas:document` generates and maintains a `docs/` bundle derived from the code, in the [Open Knowledge Format v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog). Founding a bundle and updating one are the same invocation: the run reads each concept's recorded commit pin, asks git what changed since, rewrites the concepts that went stale, regenerates the indexes, and re-verifies every concept against source. Prose a human wrote is flagged when the code contradicts it, never rewritten.
 
-`scripts/lint_bundle.py` enforces the mechanical invariants of both bundle kinds: frontmatter conformance, the human-verified decision rule, map-state integrity, and provenance that resolves. Each skill runs it before committing. It is stdlib-only Python 3 and ships with its own test suite.
+`scripts/lint_bundle.py` enforces the mechanical invariants of a `docs/` bundle: frontmatter conformance, provenance that resolves, and code symbols that exist. `/atlas:document` runs it before committing. It is stdlib-only Python 3 and ships with its own test suite.
 
-atlas ends at the bundle. It assumes no issue tracker, no CI system, and no particular way of turning a resolved design into code.
+atlas ends at the record. It assumes no issue tracker, no CI system, and no particular way of turning a resolved design into code.
 
 ## review — codebase and documentation review
 

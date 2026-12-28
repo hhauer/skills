@@ -8,28 +8,21 @@ The `document` skill defines how a run proceeds; the four phase agents
 contract. What follows are the rules they all share and the reasons those
 rules bind — consult it when a boundary call isn't settled by your own brief.
 
-## Two corpora, one substrate
+## As-built, kept apart from as-designed
 
-A project carries up to two knowledge bundles, and they are never one folder:
+`docs/` is as-built: what the system *is*. How it works, how to operate it,
+what is reusable. What *ought* to be built is charted by `/atlas:wayfinder`,
+in a store outside `docs/`, and never here.
 
-- **`design/`** — as-designed: what *ought* to be built. Stateful maps and
-  waypoints, tended by `/atlas:wayfinder`.
-- **`docs/`** — as-built: what the system *is*. How it works, how to operate
-  it, what is reusable. Tended by `/atlas:document`.
-
-Is and ought do not derive from each other, which is why neither folder reads
-the other. The flows are one-way: design drains into specs and code through
-backlog issues; docs regenerates from code. Construction's as-designed versus
+Is and ought do not derive from each other, which is why neither reads the
+other. The flows are one-way: design drains into specs and code; docs
+regenerates from code. Construction's as-designed versus
 as-built drawings are the prior art — both are kept, neither is a rendering of
 the other, and a folder asked to serve both jobs rots at one of them.
 
-Both corpora share the OKF substrate deliberately: one concept format, one
-actor convention, one trust family, one linter (`scripts/lint_bundle.py`,
-`--kind design | docs`). Two linters over one substrate would drift; the
-kinds differ only where the doctrines genuinely differ — design bans `status`
-and `log.md` because waypoint lifecycle lives in maps and history lives in
-git; docs uses both because lifecycle and a running change log are exactly
-its freshness machinery.
+The bundle is linted by `scripts/lint_bundle.py --kind docs`. (The script's
+`--kind design` rules check the file-based design bundle that preceded the
+wayfinder's store mappings, for projects that still carry one.)
 
 ## The boundary with the spec corpus
 
@@ -125,9 +118,8 @@ reading an unstamped concept cannot distinguish "checked yesterday" from
   is the only honest witness that a re-check happened — timestamps alone
   prove nothing when runs land the same day.
 
-Indexes and `log.md` are fully regenerable machine property — appropriate
-here, unlike the design bundle's stateful maps, because everything they
-enumerate is recoverable from the concepts themselves. Take timestamps from
+Indexes and `log.md` are fully regenerable machine property, because
+everything they enumerate is recoverable from the concepts themselves. Take timestamps from
 `date -u +%Y-%m-%dT%H:%M:%SZ`, never from memory.
 
 ## Findings are a second product
