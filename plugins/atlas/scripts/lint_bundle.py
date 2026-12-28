@@ -5,8 +5,8 @@
 Lints a knowledge bundle so the atlas skills catch format drift before
 committing. One script, two bundle kinds sharing one substrate:
 
-`--kind design` (default; see references/wayfinding.md — used by
-/atlas:wayfinder):
+`--kind design` (default): the file-based design bundle that preceded the
+wayfinder's store mappings, kept for projects that still carry one:
   - Every concept (non-reserved .md) carries parseable frontmatter with a known
     `type` (Map, Decision, Research, Prototype, Task). Files inside a
     `*.prototype/` directory are prototype artifacts, not concepts — skipped.
