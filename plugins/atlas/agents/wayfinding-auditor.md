@@ -28,7 +28,7 @@ Read only. If the mapping has a session handle something the operator left on a 
 
 One challenge on each waypoint with a finding, left where and how the mapping's Challenge operation says. If the waypoint already carries an open challenge, add to it. The text is short:
 
-> The reason given is "building a digest never reads any reader's saves but its own". Shared section later decided "each digest ends with a section listing what every reader saved". Both cannot stand as written. (wayfinding-auditor, 2030-02-04)
+> The reason given is "exports are CSV only, so no layout engine is needed". Invoice format later decided "invoices are exported as paginated PDF". Both cannot stand as written. (wayfinding-auditor, <today>)
 
 The challenged claim quoted, the undercutting text quoted with its waypoint named, your name and today's date.
 

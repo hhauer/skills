@@ -31,11 +31,11 @@ A waypoint is one question, one decision, one sitting. If answering it would tak
 
 - **A sitting of its own, ending in one answer.** A waypoint if the question is sharp, fog if it is not yet.
 - **The sitting for an existing waypoint.** Context beneath that waypoint's question. No new waypoint.
-- **Every sibling's sitting, one answer apiece.** Nothing at all. "Which sections get a teaser line", asked across sections that are each decided on their own, has no answer of its own. It is a quality each member may or may not have, settled when that member is worked. No waypoint, no fog, no note on the siblings.
+- **Every sibling's sitting, one answer apiece.** Nothing at all. "Which screens get an empty state", asked across screens that are each decided on their own, has no answer of its own. It is a quality each member may or may not have, settled when that member is worked. No waypoint, no fog, no note on the siblings.
 
-The same holds for a value the operator says they will keep adjusting ("thirty days is a starting point"). The decision records the value. Tuning it later is not an open question.
+The same holds for a value the operator says they will keep adjusting ("five retries is a starting point"). The decision records the value. Tuning it later is not an open question.
 
-**A waypoint asks what the thing is, never how its code is shaped.** A question phrased against what is already built, such as whether an existing module grows a field or a second writer appears beside it, is neither waypoint nor fog. The design has settled what exists and only the code shape is open. That belongs to the spec that builds it, where the code is in front of whoever answers. Do not cut it, even on request. Say where it belongs and record nothing. If the operator sharpens it into a question about the thing itself, it is a waypoint after all.
+**A waypoint asks what the thing is, never how its code is shaped.** A question phrased against what is already built, such as whether an existing module takes a new parameter or is split in two, is neither waypoint nor fog. The design has settled what exists and only the code shape is open. That belongs to the spec that builds it, where the code is in front of whoever answers. Do not cut it, even on request. Say where it belongs and record nothing. If the operator sharpens it into a question about the thing itself, it is a waypoint after all.
 
 Four types:
 
@@ -74,14 +74,14 @@ Sessions run on the operator's long, often dictated, rambles. The unit is the ra
 
 **Then reply in two moves.**
 
-1. **Reflect back what the ramble settled**, as `decided X` lines, with `because Y` only where they said the Y. A statement that contradicts a recorded decision is called out here ("storage decided one file per reader; you just described a shared table. Which holds?"). A fuzzy boundary is tested with a concrete case.
+1. **Reflect back what the ramble settled**, as `decided X` lines, with `because Y` only where they said the Y. A statement that contradicts a recorded decision is called out here ("exports were decided as CSV only; you just described a PDF. Which holds?"). A fuzzy boundary is tested with a concrete case.
 2. **Pose the one most load-bearing question left open, with your recommendation**, worded so that "yes" accepts it. One question, in prose. Never a forced-choice prompt.
 
 **What may enter the record, and when:**
 
 - A decision they stated in so many words: record it this session.
 - Anything you interpreted, inferred or assumed: not until they confirm. An answer the stated mechanics merely imply is still inference. A part of the question the ramble never addressed is still open. The tell is opt-out framing: "I recorded X, say so if you want otherwise" is a decision made for them. The licensed form is "my read is X. Confirm it and it goes in."
-- **Spillover.** A ramble on one waypoint that decisively settles a different one: reflect it explicitly ("this also settles the catch-up digest: nothing is sent in an empty week. Confirm and I'll record it.") and resolve the other only on their yes. This is the one case where a session records a second decision, and only because they made it unprompted. Never go looking for one. Spillover that informs without settling is written beneath the other waypoint's question, as something he said.
+- **Spillover.** A ramble on one waypoint that decisively settles a different one: reflect it explicitly ("this also settles the retry limit: three attempts, then give up. Confirm and I'll record it.") and resolve the other only on their yes. This is the one case where a session records a second decision, and only because they made it unprompted. Never go looking for one. Spillover that informs without settling is written beneath the other waypoint's question, as something he said.
 - Scope rulings: always confirmed.
 
 What the operator said goes on a waypoint as what he said: quoted or closely paraphrased, dated, and attributed to him. Never as a finding or a decision.

@@ -2,18 +2,19 @@
 
 How `/atlas:wayfinder` keeps efforts in Vikunja, through Vikunja's MCP connector. The connector's registration holds the address and the account. Behaviour below was verified by hand against a live instance on 2026-12-28.
 
-Two rules hold for every call:
+Three rules hold for every call:
 
 - **Pass `format: "markdown"`** on every read and every write that touches a description. Without it the field is HTML.
 - **Never post a comment.** The connector acts as the operator, so anything written as a comment would carry his name. Every comment on a task is therefore his. What you write goes in descriptions only.
+- **A description is replaced whole, never patched.** Every `tasks_update` that carries a description sends all of it: read the task first, and send back each section you found along with your change. A section left out is erased.
 
 ## Where things are
 
 | | In Vikunja |
 |---|---|
 | Effort | A project titled `<repository>: <effort>`. |
-| Index | The project's first task, titled with the effort's name. Its description holds the five sections as `##` headings. |
-| Waypoint | Every other task in the project. Title: a short name for the question. Description: `## Question`, with context beneath it. |
+| Index | The project's first task, titled with the effort's name. Its description holds the five sections as `##` headings. A gist line under Decisions so far reads `- <waypoint title> (#<task id>): <gist>`. |
+| Waypoint | Every other task in the project. Title: a short name for the question. Description: `## Question`, with context beneath it in the sections below. |
 | Type | One label: `decision`, `research`, `prototype` or `errand`. |
 | State | Open, or done. A done task with neither closing label is resolved. |
 
@@ -23,10 +24,10 @@ A waypoint's description grows these sections, each added when it first has some
 
 ## Operations
 
-- **Locate.** `projects_list`, matching the title prefix `<repository>: `. A concluded effort's project is archived and is listed only with `is_archived: true`.
+- **Locate.** `projects_list`, matching the title prefix `<repository>: `. An effort is concluded when its index task is done. Its project is archived as well once nothing in it is open, and an archived project is listed only with `is_archived: true`. A concluded effort that is still listed is waiting on an errand: its open errands are the only work in it, and nothing else is on its frontier.
 - **Found.** `projects_create`, then create the index task before any other so it is the project's first. Then the waypoints, in one `tasks_bulk_create` where there are several, and a label on each.
 - **Read the index, the frontier, and what is unread: one call.** `project_tasks_list` with `expand: ["comment_count"]` returns every task with its `done`, labels, description and `related_tasks`. The index is the lowest-numbered task. **The frontier is computed from this list**, because filters cannot select on relations: an open waypoint is on the frontier when `related_tasks.blocked` is absent or every task in it has `done: true`. A task with `comment_count` above zero has notes the operator left.
-- **Write the index.** `tasks_update` on the index task with the whole description; a description is replaced, never patched, so send every section.
+- **Write the index.** `tasks_update` on the index task with the whole description, every section included.
 - **Cut a waypoint.** `tasks_create`, then its type label.
 - **Block.** `tasks_relations_create` with `task` the waypoint that waits, `other_task_id` the one it waits on, `relation_kind: "blocked"`. The inverse is created for you. Clear it with `tasks_relations_delete`. A blocker that is done no longer blocks; the relation may stay.
 - **Read a waypoint, and fold in his comments.** When a task has comments, read them with `task_comments_list`. Fold each into the description under `## Notes`, as a dated quotation of what he said, then delete the comment with `task_comments_delete`. A comment still on a task means it has not been read, so fold and delete every one you read, on the waypoint in focus and on any other showing a comment count. Folding a comment decides nothing: the waypoint stays open.

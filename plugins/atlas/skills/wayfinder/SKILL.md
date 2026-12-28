@@ -16,7 +16,7 @@ Two documents come before anything else:
 
 Look in the project's instructions for a line of the form `Wayfinder store: <value>`.
 
-- A bare name, such as `Wayfinder store: tracker`, is a mapping bundled with this plugin: `${CLAUDE_PLUGIN_ROOT}/references/store-<name>.md`.
+- A bare name is a mapping bundled with this plugin: `${CLAUDE_PLUGIN_ROOT}/references/store-<name>.md`.
 - Anything with a slash or a file extension is a path to a mapping document the project keeps.
 
 **With no such line, stop.** Tell the operator the project names no wayfinder store and ask which to use. Do not pick one, do not look for a likely candidate, and write nothing until they answer.
