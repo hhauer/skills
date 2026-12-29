@@ -18,7 +18,7 @@ Three rules hold for every call:
 | Type | One label: `decision`, `research`, `prototype` or `errand`. |
 | State | Open, or done. A done task with neither closing label is resolved. |
 
-A task has two numbers. `id` is unique across the whole instance, and every tool call takes it. `index` is the task's number within its project, returned also as `identifier` (`#5`), and it is the number the operator sees on the task. Wherever a description points at a task by number, in a gist line or in a waypoint's own text, write the `index`. The two match only by accident. `project_tasks_list` returns both for every task, so take each from there.
+A task has two numbers. `id` is unique across the whole instance, and every tool call takes it. `index` is the task's number within its project, returned also as `identifier` (`#5`), and it is the number the operator sees on the task. Wherever a description points at a task by number, in a gist line or in a waypoint's own text, write the `index`. The two match only by accident. `project_tasks_list` returns both for every task, so take each from there. A task in another effort of the same repository has a number in its own project, so name that effort with it: `<title> (<effort> #<index>)`.
 
 Labels belong to the account, not the project, and Vikunja lets two labels share a title. Attach a label by id (`task_labels_create`), with the id taken from `labels_list`. Where a title is listed twice, use the lower id. Create a label only when a `labels_list` made immediately before the create does not hold it: another session may have created it since you last looked.
 
