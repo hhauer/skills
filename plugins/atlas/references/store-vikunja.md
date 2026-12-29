@@ -13,12 +13,14 @@ Three rules hold for every call:
 | | In Vikunja |
 |---|---|
 | Effort | A project titled `<repository>: <effort>`. |
-| Index | The project's first task, titled with the effort's name. Its description holds the five sections as `##` headings. A gist line under Decisions so far reads `- <waypoint title> (#<task id>): <gist>`. |
+| Index | The project's first task, titled with the effort's name. Its description holds the five sections as `##` headings. A gist line under Decisions so far reads `- <waypoint title> (#<task number>): <gist>`. |
 | Waypoint | Every other task in the project. Title: a short name for the question. Description: `## Question`, with context beneath it in the sections below. |
 | Type | One label: `decision`, `research`, `prototype` or `errand`. |
 | State | Open, or done. A done task with neither closing label is resolved. |
 
-Labels belong to the account, not the project. Look each up once with `labels_list` and attach it by id (`task_labels_create`). Create a label only when the list does not hold it.
+A task has two numbers. `id` is unique across the whole instance, and every tool call takes it. `index` is the task's number within its project, returned also as `identifier` (`#5`), and it is the number the operator sees on the task. Wherever a description points at a task by number, in a gist line or in a waypoint's own text, write the `index`. The two match only by accident. `project_tasks_list` returns both for every task, so take each from there.
+
+Labels belong to the account, not the project, and Vikunja lets two labels share a title. Attach a label by id (`task_labels_create`), with the id taken from `labels_list`. Where a title is listed twice, use the lower id. Create a label only when a `labels_list` made immediately before the create does not hold it: another session may have created it since you last looked.
 
 A waypoint's description grows these sections, each added when it first has something to hold: `## Notes` (what the operator said, quoted and dated), `## Findings`, `## Decision`, `## Challenge`.
 
