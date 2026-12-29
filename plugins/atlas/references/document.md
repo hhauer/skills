@@ -20,9 +20,7 @@ regenerates from code. Construction's as-designed versus
 as-built drawings are the prior art — both are kept, neither is a rendering of
 the other, and a folder asked to serve both jobs rots at one of them.
 
-The bundle is linted by `scripts/lint_bundle.py --kind docs`. (The script's
-`--kind design` rules check the file-based design bundle that preceded the
-wayfinder's store mappings, for projects that still carry one.)
+The bundle is linted by `scripts/lint_bundle.py --kind docs`.
 
 ## The boundary with the spec corpus
 

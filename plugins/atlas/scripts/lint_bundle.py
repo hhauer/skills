@@ -1,29 +1,15 @@
 #!/usr/bin/env python3
-# ABOUTME: Validates an OKF v0.2 knowledge bundle (design or docs kind) against its doctrine's mechanical invariants.
-# ABOUTME: Usage: python3 lint_bundle.py [--kind design|docs] <bundle-dir>  (e.g. design/ or docs/)
+# ABOUTME: Validates an OKF v0.2 docs knowledge bundle against its doctrine's mechanical invariants.
+# ABOUTME: Usage: python3 lint_bundle.py [--kind docs] <bundle-dir>  (e.g. docs/)
 """
-Lints a knowledge bundle so the atlas skills catch format drift before
-committing. One script, two bundle kinds sharing one substrate:
+Lints a docs knowledge bundle so /atlas:document catches format drift before
+committing. `--kind docs` names the one kind of bundle there is; it is accepted
+and may be left out.
 
-`--kind design` (default): the file-based design bundle that preceded the
-wayfinder's store mappings, kept for projects that still carry one:
-  - Every concept (non-reserved .md) carries parseable frontmatter with a known
-    `type` (Map, Decision, Research, Prototype, Task). Files inside a
-    `*.prototype/` directory are prototype artifacts, not concepts — skipped.
-  - The bundle root has index.md pinning okf_version "0.2" and a map.md; every
-    map has a non-empty Destination.
-  - Maps use only the skeleton sections (plus the auditor-written Challenge),
-    omit empty sections, keep Regions and Frontier entries as bare links, and
-    annotate Blocked / Decisions-so-far entries; state-section links must
-    resolve.
-  - No concept carries OKF `status` (waypoint lifecycle lives in maps).
-  - A filled `## Decision` requires a `human:` verifier — the smuggled-
-    resolution catch.
-  - Filled `## Findings` require `sources`; footnote labels must match
-    sources[].id; every source names a resource.
-  - log.md is banned — history lives in git.
-
-`--kind docs` (used by /atlas:document):
+  - The bundle root has index.md pinning okf_version "0.2"; no other index.md
+    carries frontmatter.
+  - Every concept (non-reserved .md) carries parseable frontmatter with a
+    `type`.
   - Machine-authored concepts carry one of the code-derivable types (Module,
     Helper, CLI, Playbook, DataModel, API) and a `sources` list; human-authored
     concepts (`generated.by` is `human:<id>`) may carry any type and need no
@@ -58,19 +44,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 OKF_VERSION = "0.2"
-KNOWN_TYPES = {"Map", "Decision", "Research", "Prototype", "Task"}
 DOCS_MACHINE_TYPES = {"Module", "Helper", "CLI", "Playbook", "DataModel", "API"}
 STATUS_VALUES = {"draft", "stable", "deprecated"}
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-WAYPOINT_TYPES = KNOWN_TYPES - {"Map"}
-MAP_SECTIONS = {
-    "Destination", "Notes", "Regions", "Frontier", "Blocked",
-    "Decisions so far", "Not yet specified", "Out of scope", "Handed off",
-    "Issues cut", "Challenge",
-}
-BARE_LINK_SECTIONS = {"Regions", "Frontier"}
-ANNOTATED_LINK_SECTIONS = {"Blocked", "Decisions so far"}
-STATE_SECTIONS = BARE_LINK_SECTIONS | ANNOTATED_LINK_SECTIONS
 
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 SYMBOL_DOTTED_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+(\(\))?$")
@@ -110,7 +86,6 @@ FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):\s*(.*)$")
 SECTION_RE = re.compile(r"^##\s+(.+?)\s*$")
 LINK_RE = re.compile(r"\[([^\]^][^\]]*|)\]\(([^)]+)\)")
-BULLET_LINK_RE = re.compile(r"^-\s+\[[^\]]+\]\([^)]+\)(.*)$")
 FOOTNOTE_LABEL_RE = re.compile(r"\[\^([^\]]+)\]")
 EXTERNAL_TARGET_RE = re.compile(r"^(https?:|mailto:|#)")
 
@@ -240,31 +215,6 @@ def split_document(text: str) -> tuple[list[str] | None, list[str], int, str | N
         if lines[idx].strip() == "---":
             return lines[1:idx], lines[idx + 1:], idx + 1, None
     return None, lines, 0, "frontmatter opened but never closed"
-
-
-@dataclass
-class Section:
-    line: int
-    content: list[str]
-
-
-def parse_sections(body: list[str], offset: int) -> dict[str, Section]:
-    sections: dict[str, Section] = {}
-    current: Section | None = None
-    for lineno, raw in enumerate(body, start=offset + 1):
-        match = SECTION_RE.match(raw)
-        if match:
-            current = Section(line=lineno, content=[])
-            sections[match.group(1)] = current
-        elif current is not None:
-            current.content.append(raw)
-    return sections
-
-
-def section_text(section: Section | None) -> str:
-    if section is None:
-        return ""
-    return "\n".join(section.content).strip()
 
 
 def strip_code(text: str) -> str:
@@ -450,9 +400,8 @@ def symbol_waivers(body: list[str]) -> set[str]:
 
 
 class BundleLinter:
-    def __init__(self, bundle: Path, kind: str = "design") -> None:
+    def __init__(self, bundle: Path) -> None:
         self.bundle = bundle
-        self.kind = kind
         self.corpus: SourceCorpus | None = None
         self.findings: list[Finding] = []
 
@@ -468,37 +417,22 @@ class BundleLinter:
     # --- per-file dispatch ---
 
     def run(self) -> list[Finding]:
-        if self.kind == "docs":
-            self.corpus = SourceCorpus(self.bundle.parent, self.bundle)
-            for skipped in self.corpus.unreadable:
-                self.warning(skipped, 1, "unreadable-source",
-                             "source file could not be read, so it is missing from the "
-                             "symbol-existence corpus — unknown-symbol findings may be "
-                             "false until it is readable.")
+        self.corpus = SourceCorpus(self.bundle.parent, self.bundle)
+        for skipped in self.corpus.unreadable:
+            self.warning(skipped, 1, "unreadable-source",
+                         "source file could not be read, so it is missing from the "
+                         "symbol-existence corpus — unknown-symbol findings may be "
+                         "false until it is readable.")
         root_index = self.bundle / "index.md"
         if not root_index.is_file():
             self.error(root_index, 1, "missing-index",
                        f"bundle root needs an index.md pinning okf_version \"{OKF_VERSION}\".")
-        if self.kind == "design":
-            root_map = self.bundle / "map.md"
-            if not root_map.is_file():
-                self.error(root_map, 1, "missing-root-map",
-                           "bundle root needs a map.md — the root map is the bundle's entry point.")
         for path in sorted(self.bundle.rglob("*.md")):
-            if any(part.endswith(".prototype") for part in path.parent.parts):
-                continue  # prototype artifacts are throwaway builds, not concepts
             name = path.name
             if name == "index.md":
                 self.lint_index(path)
             elif name == "log.md":
-                if self.kind == "design":
-                    self.error(path, 1, "log-file",
-                               "log.md is banned in the design bundle — there is no session log; "
-                               "history lives in git.")
-                else:
-                    self.lint_log(path)
-            elif self.kind == "docs":
-                self.lint_docs_concept(path)
+                self.lint_log(path)
             else:
                 self.lint_concept(path)
         return self.findings
@@ -543,55 +477,6 @@ class BundleLinter:
                        "Upgrades are a deliberate, operator-approved act.")
 
     def lint_concept(self, path: Path) -> None:
-        text = path.read_text()
-        fm_lines, body, offset, err = split_document(text)
-        if err:
-            self.error(path, 1, "unparseable-frontmatter", err)
-            return
-        if fm_lines is None:
-            self.error(path, 1, "missing-frontmatter",
-                       "every concept is an OKF document: YAML frontmatter with a type, then the body.")
-            return
-        data, parse_err = parse_frontmatter(fm_lines)
-        if parse_err or data is None:
-            self.error(path, 1, "unparseable-frontmatter", parse_err or "empty frontmatter")
-            return
-
-        ctype = data.get("type")
-        if not ctype or not isinstance(ctype, str):
-            self.error(path, 1, "missing-type", "frontmatter must carry a non-empty `type`.")
-            return
-        if ctype not in KNOWN_TYPES:
-            self.error(path, 1, "unknown-type",
-                       f"type {ctype!r} is not a design-bundle type ({', '.join(sorted(KNOWN_TYPES))}).")
-            return
-
-        if (ctype == "Map") != (path.name == "map.md"):
-            self.error(path, 1, "map-filename",
-                       "a map is exactly `<dir>/map.md` with `type: Map` — "
-                       f"got type {ctype!r} in {path.name!r}.")
-
-        if "status" in data:
-            self.error(path, 1, "status-key",
-                       "OKF `status` is not used in the design bundle: waypoint lifecycle lives "
-                       "in the nearest enclosing map's sections, nowhere else.")
-
-        human_verified = self.check_trust(path, data)
-        sections = parse_sections(body, offset)
-        self.check_links(path, ctype, sections)
-        for name, section in sections.items():
-            if not section_text(section):
-                self.error(path, section.line, "empty-section",
-                           f"section {name!r} is empty — empty sections are omitted.")
-
-        if ctype == "Map":
-            self.lint_map(path, sections)
-        else:
-            self.lint_waypoint(path, ctype, data, sections, human_verified)
-
-    # --- docs concepts ---
-
-    def lint_docs_concept(self, path: Path) -> None:
         text = path.read_text()
         fm_lines, body, offset, err = split_document(text)
         if err:
@@ -709,19 +594,8 @@ class BundleLinter:
 
     # --- trust family ---
 
-    def check_trust(self, path: Path, data: dict) -> bool:
-        """Validate generated/verified shapes; return whether a human verifier exists."""
-        generated = data.get("generated")
-        if generated is None:
-            self.warning(path, 1, "missing-generated",
-                         "concept has no `generated: { by, at }` — sessions stamp what they write.")
-        elif not (isinstance(generated, dict) and generated.get("by") and generated.get("at")):
-            self.error(path, 1, "malformed-generated",
-                       "`generated` must be an inline mapping with `by` and `at`.")
-        return self.check_verified(path, data)
-
-    def check_verified(self, path: Path, data: dict) -> bool:
-        """Validate the `verified` shape; return whether a human verifier exists."""
+    def check_verified(self, path: Path, data: dict) -> None:
+        """Validate the `verified` shape: a { by, at } mapping or a list of them."""
         verified = data.get("verified")
         entries: list[object]
         if verified is None:
@@ -733,15 +607,11 @@ class BundleLinter:
         else:
             self.error(path, 1, "malformed-verified",
                        "`verified` must be a { by, at } mapping or a list of them.")
-            return False
-        human = False
+            return
         for entry in entries:
             if not (isinstance(entry, dict) and entry.get("by") and entry.get("at")):
                 self.error(path, 1, "malformed-verified",
                            "each `verified` entry needs both `by` and `at`.")
-            if isinstance(entry, dict) and str(entry.get("by", "")).startswith("human:"):
-                human = True
-        return human
 
     def check_sources(self, path: Path, data: dict) -> tuple[bool, set[str]]:
         """Validate the `sources` shape; return (present, footnote-joinable ids)."""
@@ -761,92 +631,9 @@ class BundleLinter:
                 source_ids.add(str(entry["id"]))
         return True, source_ids
 
-    # --- links ---
 
-    def check_links(self, path: Path, ctype: str, sections: dict[str, Section]) -> None:
-        for name, section in sections.items():
-            in_state = ctype == "Map" and name in STATE_SECTIONS
-            for lineno, line in code_free_lines(section.content, section.line + 1):
-                for match in LINK_RE.finditer(line):
-                    target = match.group(2).strip()
-                    if EXTERNAL_TARGET_RE.match(target):
-                        continue
-                    target = target.split("#", 1)[0]
-                    if not target:
-                        continue
-                    resolved = (self.bundle / target.lstrip("/")) if target.startswith("/") \
-                        else (path.parent / target)
-                    if not resolved.exists():
-                        severity = Severity.ERROR if in_state else Severity.WARNING
-                        self.add(severity, path, lineno, "broken-link",
-                                 f"link target {match.group(2)!r} does not exist in the bundle.")
-
-    # --- maps ---
-
-    def lint_map(self, path: Path, sections: dict[str, Section]) -> None:
-        for name, section in sections.items():
-            if name not in MAP_SECTIONS:
-                self.error(path, section.line, "unknown-section",
-                           f"map section {name!r} is not in the skeleton "
-                           f"({', '.join(sorted(MAP_SECTIONS))}).")
-        destination = sections.get("Destination")
-        if destination is None or not section_text(destination):
-            self.error(path, 1, "missing-destination", "every map has a `## Destination`.")
-
-        for name in BARE_LINK_SECTIONS & sections.keys():
-            section = sections[name]
-            for lineno, raw in enumerate(section.content, start=section.line + 1):
-                stripped = raw.strip()
-                if not stripped:
-                    continue
-                bullet = BULLET_LINK_RE.match(stripped)
-                if not bullet or bullet.group(1).strip():
-                    self.error(path, lineno, "annotated-entry",
-                               f"{name} entries are bare links — no status prose, no annotations. "
-                               "Whether a subtree is quiet is discovered by reading it.")
-        for name in ANNOTATED_LINK_SECTIONS & sections.keys():
-            section = sections[name]
-            for lineno, raw in enumerate(section.content, start=section.line + 1):
-                stripped = raw.strip()
-                if not stripped:
-                    continue
-                bullet = BULLET_LINK_RE.match(stripped)
-                if bullet and not bullet.group(1).strip():
-                    detail = "the blocker" if name == "Blocked" else "a one-line gist of the answer"
-                    self.error(path, lineno, "missing-annotation",
-                               f"{name} entries carry {detail} after the link.")
-
-    # --- waypoints ---
-
-    def lint_waypoint(self, path: Path, ctype: str, data: dict,
-                      sections: dict[str, Section], human_verified: bool) -> None:
-        if not section_text(sections.get("Question")):
-            self.error(path, 1, "missing-question",
-                       f"a {ctype} waypoint states its `## Question` — one question, one decision.")
-
-        if section_text(sections.get("Decision")) and not human_verified:
-            self.error(path, 1, "smuggled-resolution",
-                       "`## Decision` is filled but no `human:` actor appears in `verified` — "
-                       "decisions are the operator's; record the confirmation or remove the text.")
-
-        has_sources, source_ids = self.check_sources(path, data)
-
-        if section_text(sections.get("Findings")) and not has_sources:
-            self.error(path, 1, "findings-without-sources",
-                       "`## Findings` is filled but frontmatter has no `sources` — "
-                       "research claims carry their provenance.")
-
-        body_text = strip_code(
-            "\n".join(line for section in sections.values() for line in section.content))
-        for label in set(FOOTNOTE_LABEL_RE.findall(body_text)):
-            if label not in source_ids:
-                self.error(path, 1, "unmatched-footnote",
-                           f"footnote label [^{label}] has no matching `sources` entry id — "
-                           "the label is the join key into sources.")
-
-
-def lint(bundle_dir: Path, kind: str = "design") -> list[Finding]:
-    return BundleLinter(Path(bundle_dir), kind).run()
+def lint(bundle_dir: Path) -> list[Finding]:
+    return BundleLinter(Path(bundle_dir)).run()
 
 
 def format_finding(f: Finding) -> str:
@@ -854,14 +641,13 @@ def format_finding(f: Finding) -> str:
 
 
 def main(argv: list[str]) -> int:
-    usage = "Usage: lint_bundle.py [--kind design|docs] <bundle-dir>"
+    usage = "Usage: lint_bundle.py [--kind docs] <bundle-dir>"
     args = argv[1:]
-    kind = "design"
     if args[:1] == ["--kind"]:
-        if len(args) < 2 or args[1] not in ("design", "docs"):
+        if args[1:2] != ["docs"]:
             print(usage, file=sys.stderr)
             return 2
-        kind, args = args[1], args[2:]
+        args = args[2:]
     if len(args) != 1:
         print(usage, file=sys.stderr)
         return 2
@@ -869,7 +655,7 @@ def main(argv: list[str]) -> int:
     if not bundle_dir.is_dir():
         print(f"Not a directory: {bundle_dir}", file=sys.stderr)
         return 2
-    findings = lint(bundle_dir, kind)
+    findings = lint(bundle_dir)
     for finding in findings:
         print(format_finding(finding))
         print()
