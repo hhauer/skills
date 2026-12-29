@@ -1,7 +1,7 @@
 {
   "name": "atlas",
   "description": "Charts and documents a project: the wayfinder skill charts the open decisions of work too big for one spec-and-build cycle as an effort of waypoints and settles them one at a time with the operator, in whichever store the project names through a mapping document (a Vikunja mapping is bundled), with the waypoint-researcher agent answering research waypoints and the wayfinding-auditor agent challenging a record that no longer agrees with itself; and the document skill generates and maintains as-built documentation under docs/ as an OKF knowledge bundle derived from the code (via the enumerator, scribe, synthesizer, and verifier agents), checked by the bundled lint_bundle.py.",
-  "version": "2.2.2",
+  "version": "3.0.0",
   "author": {
     "name": "Harley Hauer"
   }
